@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sticker Studio — by IsmaHaa</title>
+<style>
+/* Tampilan dan layout responsif */
+* { box-sizing: border-box; }
+:root { --accent:#7956c8; --border:#e5dff0; --muted:#746b85; }
+body { margin:0; font:15px system-ui,sans-serif; color:#30263e; background:#f7f4fc; }
+header { max-width:1200px; margin:auto; padding:24px; display:flex; align-items:center; justify-content:space-between; gap:12px; }
+h1,h2,p { margin:0; } h1 { font-size:25px; } h2 { font-size:16px; margin-bottom:14px; } small,p { color:var(--muted); }
+.brand { display:flex; align-items:center; gap:12px; } .logo { background:#e8dcff; padding:12px; border-radius:16px; font-size:24px; }
+main { max-width:1200px; margin:auto; padding:0 24px 24px; display:grid; grid-template-columns:260px minmax(0,1fr) 280px; gap:16px; align-items:start; }
+.panel { background:white; border:1px solid var(--border); border-radius:20px; padding:18px; box-shadow:0 8px 30px #39235b08; }
+button,input,select,textarea { font:inherit; } button,select,input[type=number],textarea { border:1px solid var(--border); border-radius:10px; padding:10px; background:white; color:inherit; }
+button { cursor:pointer; transition:background .18s,transform .18s; } button:hover { background:#f0e8ff; } button:active { transform:scale(.97); } button:disabled { opacity:.4; cursor:default; }
+.primary { background:var(--accent); color:white; border:0; font-weight:700; } .primary:hover { background:#6945b8; }
+.full { width:100%; } .stack { display:grid; gap:10px; } .row { display:flex; gap:8px; align-items:center; } .row>* { flex:1; min-width:0; }
+label { display:block; font-size:13px; font-weight:600; margin-top:12px; } input[type=range] { width:100%; accent-color:var(--accent); } input[type=color] { width:100%; height:36px; border:1px solid var(--border); border-radius:8px; background:white; }
+textarea { width:100%; resize:vertical; min-height:76px; } select { width:100%; } .divider { border:0; border-top:1px solid var(--border); margin:18px 0; }
+.stage { display:grid; place-items:center; padding:16px; min-height:300px; background:#eee8f6; border-radius:14px; overflow:hidden; }
+canvas { display:block; width:100%; height:auto; max-width:640px; max-height:65vh; object-fit:contain; touch-action:none; background:repeating-conic-gradient(#e2e2e2 0% 25%,#fff 0% 50%) 0 0/20px 20px; box-shadow:0 4px 20px #0002; cursor:grab; }
+.toolbar { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; } .toolbar button { padding:8px 12px; }
+.layer { text-align:left; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .layer.active { background:#eee5ff; border-color:#a58cdb; }
+.hint { font-size:12px; line-height:1.6; margin-top:12px; } .pill { font-size:12px; background:#e7f5ec; color:#326c48; padding:7px 12px; border-radius:30px; } footer { text-align:center; padding:12px 20px 30px; color:var(--muted); font-size:12px; }
+@media(max-width:950px) { main { grid-template-columns:220px minmax(0,1fr); } .properties { grid-column:1/-1; } }
+@media(max-width:650px) { header { padding:16px; } main { display:flex; flex-direction:column; padding:0 12px 16px; } .panel { width:100%; padding:14px; } .editor { order:-1; } .stage { min-height:180px; padding:10px; } canvas { max-height:none; } h1 { font-size:20px; } }
+</style>
+</head>
+<body>
+<header><div class="brand"><div class="logo">✦</div><div><h1>Sticker Studio</h1><small>Make it yours · by IsmaHaa</small></div></div><span class="pill">● Offline ready</span></header>
+<main>
+<section class="panel"><h2>✦ Buat stiker</h2><div class="stack">
+<input id="upload" type="file" accept="image/*" hidden multiple>
+<button class="primary" id="uploadBtn">＋ Upload gambar</button><button id="addText">＋ Tambah teks</button>
+</div><hr class="divider"><h2>Layer</h2><div id="layers" class="stack"></div><div class="row" style="margin-top:10px"><button id="up">↑ Naik</button><button id="down">↓ Turun</button></div><button id="remove" class="full" style="margin-top:8px">Hapus layer</button><p class="hint">Pilih layer atau sentuh objek di kanvas untuk mengeditnya.</p></section>
+<section class="panel editor"><div class="toolbar"><button id="undo">↶ Undo</button><button id="redo">↷ Redo</button><button id="reset">Reset</button></div><div class="stage"><canvas id="canvas" width="512" height="512" aria-label="Kanvas editor stiker"></canvas></div><p class="hint" id="status" role="status">Upload gambar untuk mulai. Geser objek langsung di kanvas.</p><hr class="divider"><div class="row"><select id="dimension" aria-label="Ukuran kanvas"><option value="512">512 × 512</option><option value="1024">1024 × 1024</option><option value="256">256 × 256</option></select><select id="format" aria-label="Format ekspor"><option value="png">PNG</option><option value="webp">WebP</option><option value="jpeg">JPG</option></select></div><button id="download" class="primary full" style="margin-top:10px">↓ Download stiker</button></section>
+<section class="panel properties"><h2>Pengaturan objek</h2><p id="empty">Pilih objek untuk mengedit.</p><div id="controls" hidden><div id="textControls"><label for="content">Isi teks</label><textarea id="content" placeholder="Tulis teks..."></textarea><p class="hint">🔒 Arial Black · Kapital otomatis</p><label for="fill">Warna teks</label><input id="fill" type="color"><label for="stroke">Warna outline</label><input id="stroke" type="color"><label for="outline">Ketebalan outline <span id="outlineValue"></span></label><input id="outline" type="range" min="0" max="20" step="1"><label for="shadow"><input id="shadow" type="checkbox"> Bayangan teks</label><label for="fit"><input id="fit" type="checkbox"> Sesuaikan lebar otomatis</label></div><label for="size">Ukuran <span id="sizeValue"></span></label><input id="size" type="range" min="10" max="200"><label for="rotation">Rotasi <span id="rotationValue"></span></label><input id="rotation" type="range" min="-180" max="180"><label for="opacity">Opasitas <span id="opacityValue"></span></label><input id="opacity" type="range" min="0" max="100"><div class="row"><button id="top">Atas</button><button id="center">Tengah</button><button id="bottom">Bawah</button></div></div><hr class="divider"><h2>Latar kanvas</h2><label for="transparent"><input type="checkbox" id="transparent" checked> Transparan</label><input id="background" type="color" value="#ffffff"><p class="hint">PNG dan WebP mendukung transparansi. JPG menggunakan latar putih jika transparan.</p></section>
+</main><footer>Made with ♡ by IsmaHaa · Gambar diproses di perangkatmu.</footer>
+<script>
+'use strict';
+// 1. State editor dan riwayat perubahan. Koordinat internal selalu 512 × 512.
+const $ = id => document.getElementById(id);
+const canvas = $('canvas'), ctx = canvas.getContext('2d');
+const images = new Map();
+let state = { layers:[], selected:null, transparent:true, background:'#ffffff', dimension:512 };
+let history = [], future = [], drag = null, counter = 0;
+const clone = value => JSON.parse(JSON.stringify(value));
+const selected = () => state.layers.find(o => o.id === state.selected);
+function save() { history.push(clone(state)); if(history.length>60) history.shift(); future=[]; }
+function change(fn) { save(); fn(); refresh(); }
+function undo() { if(!history.length)return; future.push(clone(state)); state=history.pop(); refresh(); }
+function redo() { if(!future.length)return; history.push(clone(state)); state=future.pop(); refresh(); }
+// 2. Menghitung ukuran objek dan menggambar teks meme.
+function font(size) { return `900 ${size}px "Arial Black", "DejaVu Sans", Arial, sans-serif`; }
+function metrics(o) {
+ if(o.type==='image') { const img=images.get(o.id); const ratio=img?img.width/img.height:1; const longest=512*o.size/100; return {w:ratio>=1?longest:longest*ratio,h:ratio>=1?longest/ratio:longest}; }
+ const lines=o.text.toUpperCase().split('\n'); let s=o.size;
+ ctx.font=font(s); let w=Math.max(1,...lines.map(t=>ctx.measureText(t).width));
+ if(o.fit && w>480-o.outline*2) { s*= (480-o.outline*2)/w; ctx.font=font(s); w=Math.max(1,...lines.map(t=>ctx.measureText(t).width)); }
+ return {w:w+o.outline*2,h:lines.length*s*1.2+o.outline*2,s,lines};
+}
+function render(target=ctx, editing=true, jpeg=false) {
+ const n=target.canvas.width; target.setTransform(n/512,0,0,n/512,0,0); target.clearRect(0,0,512,512);
+ if(!state.transparent||jpeg) { target.fillStyle=state.transparent?'#ffffff':state.background; target.fillRect(0,0,512,512); }
+ for(const o of state.layers) {
+  const m=metrics(o); target.save(); target.translate(o.x,o.y); target.rotate(o.rotation*Math.PI/180); target.globalAlpha=o.opacity/100;
+  if(o.type==='image') { const img=images.get(o.id); if(img)target.drawImage(img,-m.w/2,-m.h/2,m.w,m.h); }
+  else { target.font=font(m.s); target.textAlign='center'; target.textBaseline='middle'; target.lineJoin='round'; target.fillStyle=o.fill; target.strokeStyle=o.stroke; target.lineWidth=o.outline*2;
+   if(o.shadow) { target.shadowColor='#0009'; target.shadowBlur=5; target.shadowOffsetY=4; }
+   m.lines.forEach((line,i)=>{ const y=(i-(m.lines.length-1)/2)*m.s*1.2; if(o.outline)target.strokeText(line,0,y); target.fillText(line,0,y); });
+  }
+  target.restore();
+  if(editing&&o.id===state.selected) { target.save(); target.translate(o.x,o.y); target.rotate(o.rotation*Math.PI/180); target.strokeStyle='#a77cff'; target.lineWidth=2; target.setLineDash([6,4]); target.strokeRect(-m.w/2-5,-m.h/2-5,m.w+10,m.h+10); target.restore(); }
+ }
+}
+// 3. Sinkronisasi panel properti dan daftar layer.
+function refresh() {
+ render(); const o=selected(); $('controls').hidden=!o; $('empty').hidden=!!o;
+ $('layers').replaceChildren(); [...state.layers].reverse().forEach(layer=>{ const b=document.createElement('button'); b.className='layer'+(layer.id===state.selected?' active':''); b.textContent=(layer.type==='text'?'T · ':'▧ · ')+(layer.type==='text'?layer.text:layer.name); b.onclick=()=>{state.selected=layer.id;refresh();}; $('layers').append(b); });
+ if(o) { $('textControls').hidden=o.type!=='text'; for(const key of ['size','rotation','opacity']) { $(key).value=o[key]; $(key+'Value').textContent=o[key]+(key==='rotation'?'°':key==='opacity'||o.type==='image'?'%':' px'); }
+ if(o.type==='text') { $('content').value=o.text; for(const key of ['fill','stroke','outline'])$(key).value=o[key]; $('outlineValue').textContent=o.outline+' px'; $('shadow').checked=o.shadow; $('fit').checked=o.fit; } }
+ $('undo').disabled=!history.length; $('redo').disabled=!future.length; for(const id of ['up','down','remove'])$(id).disabled=!o;
+ $('transparent').checked=state.transparent; $('background').value=state.background; $('dimension').value=state.dimension;
+}
+// 4. Upload lokal dan pembuatan layer.
+$('uploadBtn').onclick=()=>$('upload').click();
+$('upload').onchange=async e=>{ for(const file of e.target.files) { const url=URL.createObjectURL(file); try { const img=new Image(); img.src=url; await img.decode(); const id=++counter; images.set(id,img); change(()=>{state.layers.push({id,type:'image',name:file.name,x:256,y:256,size:100,rotation:0,opacity:100});state.selected=id;}); $('status').textContent='Gambar berhasil ditambahkan.'; } catch { $('status').textContent='Gambar tidak dapat dibuka: '+file.name; } finally {URL.revokeObjectURL(url);} } e.target.value=''; };
+$('addText').onclick=()=>change(()=>{const id=++counter;state.layers.push({id,type:'text',text:'TULIS TEKS',x:256,y:450,size:48,rotation:0,opacity:100,fill:'#ffffff',stroke:'#000000',outline:4,shadow:false,fit:true});state.selected=id;});
+// 5. Pengaturan objek. Simpan satu riwayat per sesi input.
+for(const [id,key] of Object.entries({content:'text',size:'size',rotation:'rotation',opacity:'opacity',fill:'fill',stroke:'stroke',outline:'outline',shadow:'shadow',fit:'fit'})) {
+ const el=$(id); let started=false;
+ el.addEventListener('input',()=>{const o=selected();if(!o)return;if(!started){save();started=true;} o[key]=el.type==='checkbox'?el.checked:el.type==='range'?Number(el.value):el.value;render(); if($(id+'Value'))$(id+'Value').textContent=el.value+(id==='rotation'?'°':id==='opacity'||o.type==='image'?'%':' px');});
+ el.addEventListener('change',()=>{started=false;refresh();}); el.addEventListener('blur',()=>{started=false;});
+}
+for(const [id,y] of Object.entries({top:0,center:256,bottom:512})) $(id).onclick=()=>change(()=>{const o=selected();if(!o)return;const m=metrics(o);o.x=256;o.y=y===0?m.h/2+12:y===512?512-m.h/2-12:y;});
+function reorder(delta){const i=state.layers.findIndex(o=>o.id===state.selected),j=i+delta;if(i<0||j<0||j>=state.layers.length)return;change(()=>{[state.layers[i],state.layers[j]]=[state.layers[j],state.layers[i]];});}
+$('up').onclick=()=>reorder(1);$('down').onclick=()=>reorder(-1);$('remove').onclick=()=>change(()=>{state.layers=state.layers.filter(o=>o.id!==state.selected);state.selected=null;});
+$('transparent').onchange=e=>change(()=>state.transparent=e.target.checked);$('background').onchange=e=>change(()=>state.background=e.target.value);$('dimension').onchange=e=>change(()=>state.dimension=Number(e.target.value));
+// 6. Drag dengan mouse maupun sentuhan, termasuk objek yang diputar.
+function point(e){const r=canvas.getBoundingClientRect();return {x:(e.clientX-r.left)*512/r.width,y:(e.clientY-r.top)*512/r.height};}
+canvas.onpointerdown=e=>{const p=point(e);const o=[...state.layers].reverse().find(o=>{const m=metrics(o),a=-o.rotation*Math.PI/180,dx=p.x-o.x,dy=p.y-o.y;return Math.abs(dx*Math.cos(a)-dy*Math.sin(a))<=m.w/2+8&&Math.abs(dx*Math.sin(a)+dy*Math.cos(a))<=m.h/2+8;});state.selected=o?o.id:null;refresh();if(!o)return;drag={id:o.id,dx:p.x-o.x,dy:p.y-o.y,saved:false};canvas.setPointerCapture(e.pointerId);};
+canvas.onpointermove=e=>{if(!drag)return;const o=selected();if(!o||o.id!==drag.id)return;if(!drag.saved){save();drag.saved=true;}const p=point(e);o.x=p.x-drag.dx;o.y=p.y-drag.dy;render();};
+canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=()=>{if(drag){drag=null;refresh();}};
+$('undo').onclick=undo;$('redo').onclick=redo;$('reset').onclick=()=>{if(confirm('Kosongkan semua layer?'))change(()=>{state.layers=[];state.selected=null;});};
+// 7. Ekspor tanpa garis seleksi atau watermark.
+$('download').onclick=()=>{if(!state.layers.length){$('status').textContent='Tambahkan gambar atau teks terlebih dahulu.';return;}const out=document.createElement('canvas');out.width=out.height=state.dimension;const format=$('format').value;render(out.getContext('2d'),false,format==='jpeg');out.toBlob(blob=>{if(!blob){$('status').textContent='Ekspor gagal.';return;}const ext=blob.type.split('/')[1];const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`sticker-ismahaa-${Date.now()}.${ext}`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000);$('status').textContent='Stiker diekspor sebagai '+ext.toUpperCase()+' · '+out.width+' × '+out.height;},'image/'+format,.92);};
+window.addEventListener('keydown',e=>{if(['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName))return;if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo();}if(e.key==='Delete'&&selected())$('remove').click();});
+refresh();
+</script>
+</body>
+</html>
